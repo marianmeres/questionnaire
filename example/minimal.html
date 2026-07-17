@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>@marianmeres/questionnaire — minimal example</title>
+		<style>
+		body {
+			font-family: system-ui, sans-serif;
+			max-width: 40rem;
+			margin: 2rem auto;
+			padding: 0 1rem;
+		}
+		fieldset {
+			border: 1px solid #ccc;
+			border-radius: .5rem;
+			margin-bottom: 1rem;
+		}
+		label {
+			display: block;
+			padding: .25rem 0;
+			cursor: pointer;
+		}
+		pre {
+			background: #f4f4f4;
+			padding: 1rem;
+			border-radius: .5rem;
+			overflow-x: auto;
+		}
+		</style>
+	</head>
+	<body>
+		<h1>questionnaire — minimal</h1>
+		<p>
+			Conditional visibility + "only filled answers": pick <em>yes</em> to reveal
+			the follow-up question, then flip back and watch the answers — the follow-up
+			value is preserved in state but excluded from the answers.
+		</p>
+
+		<div id="app"></div>
+		<h2>Live answers (<code>state.answers</code>)</h2>
+		<pre id="answers"></pre>
+
+		<!--
+			Deliberately primitive: full re-render on every state change (fine here —
+			everything is click-driven). See intake.html for the real-world wiring
+			with templates, per-field views and focus-safe text inputs.
+		-->
+		<script type="module">
+		import { createQuestionnaire } from "./dist/bundle.js";
+
+		const q = createQuestionnaire({
+			steps: [{
+				id: "demo",
+				fields: [
+					{
+						name: "diet",
+						type: "choice",
+						title: "Any diet or dietary restrictions?",
+						options: [
+							{ value: "yes", label: "yes" },
+							{ value: "no", label: "no" },
+						],
+					},
+					{
+						name: "diet_kind",
+						type: "choice",
+						title: "Which kind?",
+						showIf: [{
+							expression: { key: "diet", operator: "eq", value: "yes" },
+							operator: "and",
+						}],
+						options: [
+							{ value: "vegetarian", label: "vegetarian" },
+							{ value: "vegan", label: "vegan" },
+							{ value: "other", label: "other" },
+						],
+					},
+				],
+			}],
+		});
+
+		const app = document.querySelector("#app");
+		const answers = document.querySelector("#answers");
+
+		q.subscribe((state) => {
+			app.innerHTML = "";
+			for (const field of Object.values(state.fields)) {
+				if (!field.visible) continue;
+				const fs = document.createElement("fieldset");
+				fs.innerHTML = `<legend>${field.config.title}</legend>`;
+				for (const o of field.config.options) {
+					const label = document.createElement("label");
+					const input = document.createElement("input");
+					input.type = "radio";
+					input.name = field.config.name;
+					input.checked = field.value === o.value;
+					input.onchange = () => q.setValue(field.config.name, o.value);
+					label.append(input, ` ${o.label}`);
+					fs.append(label);
+				}
+				app.append(fs);
+			}
+			answers.textContent = JSON.stringify(state.answers, null, 2);
+		});
+		</script>
+	</body>
+</html>

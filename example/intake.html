@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>@marianmeres/questionnaire — multi-step intake</title>
+		<script src="https://cdn.tailwindcss.com"></script>
+	</head>
+	<body class="bg-slate-100 min-h-screen">
+		<div class="max-w-xl mx-auto p-6">
+			<div class="flex items-baseline justify-between mb-1">
+				<h1
+					class="text-2xl font-bold text-slate-800">Counseling questionnaire</h1>
+				<button id="reset"
+					class="text-sm text-slate-400 hover:text-slate-600">reset</button>
+			</div>
+			<p class="text-slate-400 mb-4 text-sm">
+				@marianmeres/questionnaire + @marianmeres/vanilla · conditional field &amp;
+				step · touched-gated errors · "only filled answers are submitted"
+			</p>
+
+			<template id="tpl-app">
+				<div>
+					<div class="mb-3">
+						<div class="text-xs uppercase tracking-wide text-slate-400"
+							data-ref="indicator"></div>
+						<h2 class="text-lg font-semibold text-slate-700"
+							data-ref="stepTitle"></h2>
+						<p class="text-sm text-slate-400" data-ref="stepDescription"></p>
+					</div>
+
+					<div class="space-y-3" data-ref="fields"></div>
+
+					<div class="flex gap-2 mt-4">
+						<button
+							data-on="click:prev"
+							data-ref="prev"
+							class="px-4 py-2 rounded-lg bg-white border text-slate-600 disabled:opacity-40"
+						>
+							← Back
+						</button>
+						<button
+							data-on="click:next"
+							data-ref="next"
+							class="flex-1 px-4 py-2 rounded-lg bg-emerald-500 text-white font-medium"
+						>
+							Next
+						</button>
+						<button
+							data-on="click:submit"
+							data-ref="submit"
+							class="flex-1 px-4 py-2 rounded-lg bg-emerald-600 text-white font-medium"
+						>
+							Submit questionnaire
+						</button>
+					</div>
+					<p class="text-center text-xs text-slate-400 mt-2">
+						Only filled answers are submitted.
+					</p>
+
+					<pre
+						class="mt-4 bg-slate-800 text-emerald-300 text-xs p-4 rounded-lg overflow-x-auto empty:hidden"
+						data-ref="result"
+					></pre>
+
+					<details class="mt-4 text-xs text-slate-500">
+						<summary class="cursor-pointer">
+							live <code>state.answers</code> (visible + filled only)
+						</summary>
+						<pre class="bg-white p-3 rounded-lg mt-2 overflow-x-auto"
+							data-ref="answers"></pre>
+					</details>
+				</div>
+			</template>
+
+			<template id="tpl-field">
+				<div class="bg-white rounded-xl p-4 shadow-sm">
+					<div class="font-medium text-slate-800" data-ref="title"></div>
+					<p class="text-sm text-slate-400 mt-0.5 empty:hidden"
+						data-ref="description"></p>
+					<div class="mt-3" data-ref="control"></div>
+					<p class="text-sm text-red-600 mt-2 empty:hidden"
+						data-ref="error"></p>
+				</div>
+			</template>
+
+			<template id="tpl-input">
+				<input class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-50" />
+			</template>
+
+			<template id="tpl-textarea">
+				<textarea class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-50"
+					rows="3"></textarea>
+			</template>
+
+			<template id="tpl-option">
+				<label
+					class="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0 cursor-pointer">
+					<input class="accent-emerald-600 w-4 h-4" data-ref="input" />
+					<span class="text-sm text-slate-700" data-ref="label"></span>
+				</label>
+			</template>
+
+			<div id="app"></div>
+		</div>
+
+		<!--
+			App logic, written exactly how a consumer would: import the built
+			bundle (library + vanilla). Build it with:
+			  deno task example:build      (or example:watch)
+			  deno task example:serve
+		-->
+		<script type="module">
+		import {
+			createQuestionnaire,
+			createView,
+			delegate,
+			fromTemplate,
+			observable,
+			reactTo,
+			refs,
+		} from "./dist/bundle.js";
+
+		/* ------------------------------------------------------------------ *
+		 * The DEFINITION — plain serializable data (could live in a .json
+		 * file or a database). English mirror of the counseling-intake
+		 * screenshot this package was designed around.
+		 * ------------------------------------------------------------------ */
+		const CONFIG = {
+			id: "counseling-intake",
+			title: "Counseling questionnaire",
+			steps: [
+				{
+					id: "about",
+					title: "About you",
+					fields: [
+						{
+							name: "name",
+							type: "text",
+							title: "Your name",
+							required: true,
+							validate: { minLength: 2, maxLength: 100 },
+						},
+						{
+							name: "email",
+							type: "text",
+							title: "Email",
+							description: "Optional — but must be valid when filled.",
+							validate: { format: "email" },
+							ui: { placeholder: "you@example.com" },
+						},
+						{
+							name: "age",
+							type: "number",
+							title: "Age",
+							validate: { minimum: 1, maximum: 120 },
+						},
+					],
+				},
+				{
+					id: "health",
+					title: "Health",
+					fields: [
+						{
+							name: "diet",
+							type: "choice",
+							required: true,
+							title:
+								"Have you tried any diet in the last year, or do you have dietary restrictions?",
+							description: "Including food allergies, intolerances and veganism.",
+							options: [
+								{ value: "yes", label: "yes" },
+								{ value: "no", label: "no" },
+							],
+							ui: { control: "radio" },
+						},
+						{
+							name: "diet_detail",
+							type: "text",
+							required: true,
+							title: "Please specify the diet or restriction",
+							showIf: [{
+								expression: { key: "diet", operator: "eq", value: "yes" },
+								operator: "and",
+							}],
+							validate: { maxLength: 500 },
+							ui: { control: "textarea" },
+						},
+						{
+							name: "allergies",
+							type: "choices",
+							title: "Any allergies?",
+							description: "Select all that apply.",
+							options: [
+								{ value: "pollen", label: "pollen" },
+								{ value: "nuts", label: "nuts" },
+								{ value: "dairy", label: "dairy" },
+								{ value: "other", label: "other" },
+							],
+						},
+						{
+							name: "medication",
+							type: "boolean",
+							title: "Do you take any medication regularly?",
+						},
+						{
+							name: "medication_detail",
+							type: "text",
+							title: "Which medication?",
+							showIf: [{
+								expression: { key: "medication", operator: "is", value: true },
+								operator: "and",
+							}],
+						},
+					],
+				},
+				{
+					id: "lifestyle",
+					title: "Lifestyle",
+					fields: [
+						{
+							name: "smoker",
+							type: "choice",
+							title: "Do you smoke?",
+							description: "Including e-cigarettes and nicotine pouches.",
+							options: [
+								{ value: "yes", label: "yes" },
+								{ value: "no", label: "no" },
+							],
+							ui: { control: "radio" },
+						},
+						{
+							name: "alcohol",
+							type: "choice",
+							title: "Do you drink alcohol?",
+							description: "Including beer, wine or mixed drinks.",
+							options: [
+								{ value: "daily", label: "yes, every day" },
+								{ value: "weekly", label: "yes, several times a week" },
+								{
+									value: "monthly",
+									label: "yes, occasionally (a few times a month)",
+								},
+								{ value: "never", label: "I don't drink" },
+							],
+							ui: { control: "radio" },
+						},
+						{
+							name: "sport",
+							type: "choice",
+							title: "Do you exercise?",
+							description:
+								"Any physical activity such as working out, running or brisk walking.",
+							options: [
+								{ value: "daily", label: "yes, every day" },
+								{ value: "weekly", label: "yes, several times a week" },
+								{
+									value: "monthly",
+									label: "yes, occasionally (a few times a month)",
+								},
+								{ value: "never", label: "I don't exercise" },
+							],
+							ui: { control: "radio" },
+						},
+					],
+				},
+				{
+					// a conditional STEP — appears only for smokers
+					id: "smoking",
+					title: "Smoking habits",
+					description: "You see this step only because you answered “yes” above.",
+					showIf: [{
+						expression: { key: "smoker", operator: "eq", value: "yes" },
+						operator: "and",
+					}],
+					fields: [
+						{
+							name: "cigarettes_per_day",
+							type: "number",
+							title: "How many cigarettes a day?",
+							required: true,
+							validate: { minimum: 1, maximum: 200 },
+						},
+						{
+							name: "since",
+							type: "date",
+							title: "Smoking since (approximately)?",
+							validate: { minimum: "1950-01-01" },
+						},
+					],
+				},
+			],
+		};
+
+		/* ------------------------------------------------------------------ *
+		 * Engine + vanilla bridge
+		 * ------------------------------------------------------------------ */
+		const q = createQuestionnaire(CONFIG);
+		const state = observable(q.get());
+		q.subscribe((s) => state.set(s));
+
+		// navigation state (over VISIBLE steps only)
+		const currentStepId = observable(state.get().steps.find((s) => s.visible).config.id);
+		// bumped to force a re-render of the current step (controls read values at build time)
+		const rebuildTick = observable(0);
+		const visibleSteps = () => state.get().steps.filter((s) => s.visible);
+		const currentStep = () =>
+			state.get().steps.find((s) => s.config.id === currentStepId.get());
+
+		// global question numbering across all visible fields (as in the screenshot)
+		const questionNumber = (name) =>
+			state.get().steps
+				.filter((s) => s.visible)
+				.flatMap((s) => s.fields)
+				.filter((f) => f.visible)
+				.findIndex((f) => f.config.name === name) + 1;
+
+		/* ------------------------------------------------------------------ *
+		 * Controls — value flows UI → engine via setValue; blur/change marks
+		 * touched. Values are coerced at this border (the engine does not
+		 * coerce: "42" in a number field would be a type error, deliberately).
+		 * ------------------------------------------------------------------ */
+		function buildControl(cfg) {
+			const name = cfg.name;
+			const value = () => q.get().values[name];
+			const touch = () => q.markTouched(name);
+
+			const input = (type) => {
+				const el = fromTemplate(
+					cfg.ui?.control === "textarea" ? "tpl-textarea" : "tpl-input",
+				);
+				if (type && el.tagName === "INPUT") el.type = type;
+				if (cfg.ui?.placeholder) el.placeholder = cfg.ui.placeholder;
+				return el;
+			};
+
+			const option = (type, label, checked, onChange) => {
+				const el = fromTemplate("tpl-option");
+				const r = refs(el);
+				r.input.type = type;
+				r.label.textContent = label;
+				r.input.checked = checked;
+				r.input.addEventListener("change", onChange);
+				return { el, input: r.input };
+			};
+
+			switch (cfg.type) {
+				case "text": {
+					const el = input("text");
+					el.value = value() ?? "";
+					el.addEventListener("input", () => q.setValue(name, el.value));
+					el.addEventListener("blur", touch);
+					return el;
+				}
+				case "number": {
+					const el = input("number");
+					el.value = value() ?? "";
+					el.addEventListener("input", () =>
+						q.setValue(
+							name,
+							el.value === "" ? undefined : el.valueAsNumber,
+						));
+					el.addEventListener("blur", touch);
+					return el;
+				}
+				case "date": {
+					const el = input("date");
+					el.value = value() ?? "";
+					el.addEventListener("input", () => q.setValue(name, el.value || undefined));
+					el.addEventListener("blur", touch);
+					return el;
+				}
+				case "boolean": {
+					const { el } = option("checkbox", "yes", value() === true, (e) => {
+						q.setValue(name, e.target.checked);
+						touch();
+					});
+					return el;
+				}
+				case "choice": {
+					const wrap = document.createElement("div");
+					for (const o of cfg.options) {
+						const { el } = option("radio", o.label, value() === o.value, () => {
+							q.setValue(name, o.value);
+							touch();
+						});
+						refs(el).input.name = name;
+						wrap.appendChild(el);
+					}
+					return wrap;
+				}
+				case "choices": {
+					const wrap = document.createElement("div");
+					for (const o of cfg.options) {
+						const { el } = option(
+							"checkbox",
+							o.label,
+							(value() ?? []).includes(o.value),
+							(e) => {
+								const set = new Set(value() ?? []);
+								e.target.checked ? set.add(o.value) : set.delete(o.value);
+								q.setValue(name, [...set]);
+								touch();
+							},
+						);
+						wrap.appendChild(el);
+					}
+					return wrap;
+				}
+			}
+		}
+
+		/* One field = one view. Built once per step render; visibility and
+		 * error message update reactively IN PLACE (no rebuild → no focus loss
+		 * while typing). */
+		function createFieldView({ name }) {
+			return createView((track) => {
+				const el = fromTemplate("tpl-field");
+				const r = refs(el);
+				const cfg = q.get().fields[name].config;
+
+				r.description.textContent = cfg.description ?? "";
+				r.control.appendChild(buildControl(cfg));
+
+				track(reactTo([state], () => {
+					const f = state.get().fields[name];
+					el.hidden = !f.visible;
+					if (f.visible) {
+						r.title.textContent = `${questionNumber(name)}. ${cfg.title ?? name}${
+							cfg.required ? " *" : ""
+						}`;
+					}
+					r.error.textContent = f.touched && f.errors.length ? f.errors[0].message : "";
+				}));
+
+				return { el };
+			});
+		}
+
+		/* ------------------------------------------------------------------ *
+		 * App view — renders the current step's fields, nav + submit
+		 * ------------------------------------------------------------------ */
+		const app = createView((track) => {
+			const el = fromTemplate("tpl-app");
+			const r = refs(el);
+
+			let fieldViews = [];
+			track(() => fieldViews.forEach((v) => v.destroy()));
+
+			// (re)build field views on step change (or after reset)
+			track(reactTo([currentStepId, rebuildTick], () => {
+				fieldViews.forEach((v) => v.destroy());
+				fieldViews = [];
+				r.fields.innerHTML = "";
+				r.result.textContent = "";
+				const step = currentStep();
+				r.stepTitle.textContent = step.config.title ?? step.config.id;
+				r.stepDescription.textContent = step.config.description ?? "";
+				for (const f of step.fields) {
+					const v = createFieldView({ name: f.config.name });
+					fieldViews.push(v);
+					r.fields.appendChild(v.el);
+				}
+			}));
+
+			// keep navigation consistent when steps appear/disappear
+			track(reactTo([state], () => {
+				if (!currentStep()?.visible) {
+					currentStepId.set(visibleSteps()[0].config.id);
+				}
+			}));
+
+			// indicator, buttons, live answers
+			track(reactTo([state, currentStepId], () => {
+				const vis = visibleSteps();
+				const idx = vis.findIndex((s) => s.config.id === currentStepId.get());
+				r.indicator.textContent = `Step ${idx + 1} of ${vis.length}`;
+				r.prev.disabled = idx <= 0;
+				const isLast = idx === vis.length - 1;
+				r.next.hidden = isLast;
+				r.submit.hidden = !isLast;
+				r.answers.textContent = JSON.stringify(state.get().answers, null, 2);
+			}));
+
+			const move = (dir) => {
+				const vis = visibleSteps();
+				const idx = vis.findIndex((s) => s.config.id === currentStepId.get());
+				const target = vis[idx + dir];
+				if (target) currentStepId.set(target.config.id);
+			};
+
+			/* Gate forward navigation on StepState.complete; on a failed
+			 * attempt, mark the step's visible fields touched so their
+			 * errors show up. */
+			track(delegate(el, {
+				prev: () => move(-1),
+				next: () => {
+					const step = currentStep();
+					if (!step.complete) {
+						step.fields
+							.filter((f) => f.visible)
+							.forEach((f) => q.markTouched(f.config.name));
+						return;
+					}
+					move(+1);
+				},
+				submit: () => {
+					q.touchAll();
+					const s = q.get();
+					r.result.textContent = s.valid
+						? "POST /api/answers\n\n" + JSON.stringify(q.dump(), null, 2)
+						: "Please fix the highlighted answers first.";
+				},
+			}));
+
+			return { el };
+		});
+
+		document.querySelector("#app").appendChild(app.el);
+		document.querySelector("#reset").addEventListener("click", () => {
+			q.reset(); // values → defaults + initialValues, touched cleared
+			currentStepId.set(visibleSteps()[0].config.id);
+			rebuildTick.update((n) => n + 1);
+		});
+		</script>
+	</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>@marianmeres/questionnaire — examples</title>
+		<style>
+		body {
+			font-family: system-ui, sans-serif;
+			max-width: 40rem;
+			margin: 3rem auto;
+			padding: 0 1rem;
+			color: #334155;
+		}
+		a {
+			color: #059669;
+		}
+		li {
+			margin: .5rem 0;
+		}
+		code {
+			background: #f1f5f9;
+			padding: .1rem .3rem;
+			border-radius: .25rem;
+		}
+		</style>
+	</head>
+	<body>
+		<h1>@marianmeres/questionnaire — examples</h1>
+		<p>
+			Browser demos built with
+			<a href="https://github.com/marianmeres/vanilla">@marianmeres/vanilla</a>.
+			Build the bundle first: <code>deno task example:build</code>, then serve:
+			<code>deno task example:serve</code>.
+		</p>
+		<ul>
+			<li>
+				<a href="./minimal.html">minimal</a> — conditional visibility and the
+				"only filled answers" semantics in ~40 lines of app code
+			</li>
+			<li>
+				<a href="./intake.html">intake</a> — full multi-step counseling
+				questionnaire: conditional field &amp; conditional step, touched-gated
+				error display, step gating on <code>complete</code>, partial submission
+			</li>
+		</ul>
+	</body>
+</html>
