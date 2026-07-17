@@ -174,6 +174,10 @@ function isFilled(value) {
     if (Array.isArray(value)) return value.length > 0;
     return true;
 }
+function normalizeValue(field, value) {
+    if (field.type === "text" && typeof value === "string") return value.trim();
+    return value;
+}
 function err(field, rule, message, params) {
     return {
         field,
@@ -199,6 +203,7 @@ function blank() {
 }
 function validateFieldValue(field, value) {
     const { name, type, required, options, validate: rules = {} } = field;
+    value = normalizeValue(field, value);
     if (!isFilled(value)) {
         return required ? [
             err(name, "required", "Required")
@@ -352,7 +357,7 @@ function effectiveAnswers(config, values, fieldVisibility) {
     const out = blank();
     for (const step of config.steps){
         for (const field of step.fields){
-            const value = ownValue(values, field.name);
+            const value = normalizeValue(field, ownValue(values, field.name));
             if (fieldVisibility[field.name] && isFilled(value)) {
                 out[field.name] = value;
             }
@@ -885,7 +890,7 @@ function createQuestionnaire(config, options = {}) {
                     value,
                     touched: _touched.has(field.name),
                     visible,
-                    filled: isFilled(value),
+                    filled: isFilled(normalizeValue(field, value)),
                     errors: fieldErrors,
                     valid: !fieldErrors.length
                 };
@@ -990,7 +995,7 @@ function createQuestionnaire(config, options = {}) {
     };
 }
 export { evaluateCondition as evaluateCondition, evaluateExpression as evaluateExpression, SUPPORTED_OPERATORS as SUPPORTED_OPERATORS };
-export { extractAnswers as extractAnswers, FIELD_TYPES as FIELD_TYPES, isFilled as isFilled, QuestionnaireConfigError as QuestionnaireConfigError, resolveVisibility as resolveVisibility, validateAnswers as validateAnswers, validateConfig as validateConfig, validateFieldValue as validateFieldValue };
+export { extractAnswers as extractAnswers, FIELD_TYPES as FIELD_TYPES, isFilled as isFilled, normalizeValue as normalizeValue, QuestionnaireConfigError as QuestionnaireConfigError, resolveVisibility as resolveVisibility, validateAnswers as validateAnswers, validateConfig as validateConfig, validateFieldValue as validateFieldValue };
 export { createQuestionnaire as createQuestionnaire };
 const MAX_UPDATE_DEPTH = 1000;
 const Scheduler = (()=>{
