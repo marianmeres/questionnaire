@@ -132,7 +132,7 @@ See [API.md](./API.md) for complete API documentation.
 
 ## Authoring configs
 
-For a self-contained, field-by-field reference aimed at whoever *produces* the
+For a self-contained, field-by-field reference aimed at whoever _produces_ the
 config JSON (e.g. a separate backend team) — every type, field, validation rule,
 `showIf` operator, and the exact shape of the submitted answers — see the
 [config authoring guide](./QUESTIONNAIRE_CONFIG_GUIDE.md).
