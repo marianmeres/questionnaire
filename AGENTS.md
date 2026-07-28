@@ -126,4 +126,8 @@ normalizes on read.
 
 - [README.md](./README.md) — human intro + semantics summary
 - [API.md](./API.md) — complete public API reference
+- [docs/QUESTIONNAIRE_CONFIG_GUIDE.md](./docs/QUESTIONNAIRE_CONFIG_GUIDE.md) —
+  self-contained, field-by-field config authoring reference (every type, validation
+  rule, `showIf` operator, answers shape). Use this when generating or validating
+  config JSON without reading `src/`.
 - [example/](./example/) — browser demos (vanilla)

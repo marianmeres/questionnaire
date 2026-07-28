@@ -126,16 +126,14 @@ deno task example:serve
 # open http://localhost:8000
 ```
 
-## API
+## Documentation
 
-See [API.md](./API.md) for complete API documentation.
-
-## Authoring configs
-
-For a self-contained, field-by-field reference aimed at whoever _produces_ the
-config JSON (e.g. a separate backend team) — every type, field, validation rule,
-`showIf` operator, and the exact shape of the submitted answers — see the
-[config authoring guide](./docs/QUESTIONNAIRE_CONFIG_GUIDE.md).
+- [API.md](./API.md) — complete public API reference.
+- [Config authoring guide](./docs/QUESTIONNAIRE_CONFIG_GUIDE.md) — self-contained,
+  field-by-field reference aimed at whoever _produces_ the config JSON (e.g. a
+  separate backend team): every type, field, validation rule, `showIf` operator,
+  and the exact shape of the submitted answers.
+- [example/](./example/) — runnable browser demos.
 
 ## License
 
