@@ -410,10 +410,23 @@ Notes that matter in practice:
 - To test "was this answered at all", use `is`:
   `{ "key": "phone", "operator": "nis", "value": null }` → true when `phone` is
   filled.
-- Negative operators are pure complements — e.g. `neq` against an **unanswered**
-  field is `true` (because the field doesn't equal the value). Keep that in mind
-  when writing "hide unless" logic; often you want to combine with an `is`
-  answered-check.
+- ⚠️ **Write reveal conditions positively.** Negative operators (`neq`, `nin`,
+  `nis`, `ncontains`, `nlike`, `nmatch`) are pure complements, so they evaluate
+  **`true` against an unanswered field** — the field doesn't equal the value
+  because it has no value. A field gated on `neq "no"` is therefore visible from
+  the very first paint, before the user has touched anything, which is almost
+  never what "show this only if they said yes" means.
+
+  ```json
+  // ✅ shows only after the user picks "yes"
+  { "key": "diet", "operator": "eq", "value": "yes" }
+
+  // ❌ visible immediately, and stays visible until "no" is picked
+  { "key": "diet", "operator": "neq", "value": "no" }
+  ```
+
+  If you genuinely need "anything except X", combine the negative with an
+  answered-check: `nis null` AND `neq "x"`.
 
 ### 9.3 Nested groups
 
@@ -460,19 +473,20 @@ etc.).
 
 > ⚠️ **Coordinate the exact `ui` keys with the consuming team.** Because the
 > engine ignores `ui`, its meaning is 100% a convention between you and the app
-> that renders the form. Nothing here is validated. Below is a **suggested**
-> starter convention — confirm it before shipping.
+> that renders the form. Nothing here is validated, and **nothing here is
+> honoured by the engine** — that includes any layout hint (grouping, column
+> widths, headings, media). If the renderer doesn't implement a key, the key
+> does nothing. Agree the vocabulary before shipping.
 
-Suggested field-level hints:
+Only these four hints are near-universal — they map onto a single input element
+and mean roughly the same thing in any renderer:
 
 | Key           | Example                         | Purpose |
 | ------------- | ------------------------------- | ------- |
 | `control`     | `"radio"`, `"select"`, `"textarea"`, `"switch"` | Preferred input widget for the type. |
 | `placeholder` | `"you@example.com"`             | Input placeholder. |
 | `rows`        | `5`                             | Textarea height for `text`. |
-| `help`        | `"We never share this."`        | Inline helper text (distinct from `description`). |
 | `autocomplete`| `"email"`                       | HTML autocomplete token. |
-| `width`       | `"half"`, `"full"`              | Layout hint. |
 
 ```json
 {
@@ -484,6 +498,40 @@ Suggested field-level hints:
 ```
 
 If you don't need any hints, **omit `ui` entirely.**
+
+### 10.1 What a real contract looks like
+
+Anything beyond the four keys above is renderer-shaped, so don't try to guess it
+up front — let the renderer's layout model dictate it. A production integration
+(a card-per-question mobile form) settled on this vocabulary, which is offered as
+a *model of the right level of detail*, not as a standard to copy:
+
+- `group` / `groupTitle` / `groupDescription` — merge **consecutive visible**
+  fields sharing a group id into one card, with a shared heading. This is how
+  "Height (cm)" and "Weight (kg)" end up under one title.
+- `heading: false` — suppress the field's heading and render its `title` as an
+  inline label instead. Used for conditionally-revealed sub-questions.
+- `media: { src, alt? }` — an image rendered with the question.
+- `inputmode` — mobile keyboard hint for `number`.
+
+Note what that list is *not*: it contains no `width` or `help`, which are the
+first two keys most people invent. Hints only earn their place once a renderer
+actually needs them.
+
+### 10.2 Root `ui`: chrome labels
+
+The one convention worth adopting deliberately is putting the renderer's own
+strings — the ones that are *not* in the config, like Next/Back/Submit — under
+the root `ui`, so a questionnaire can localize its own chrome without a client
+release:
+
+```json
+{ "ui": { "labels": { "next": "Continue", "back": "Back", "submit": "Send" } } }
+```
+
+The engine does not read this either; the renderer merges it over its built-in
+defaults. Recommended because every renderer needs these strings from somewhere,
+and it carries no assumptions about the layout model.
 
 ---
 
