@@ -17,7 +17,7 @@ sit on top of. Zero dependencies.
   visibility (`showIf`) in the
   [condition-builder](https://github.com/marianmeres/condition-builder) dump format.
   Authoring or generating configs elsewhere? See the field-by-field
-  [config authoring guide](./QUESTIONNAIRE_CONFIG_GUIDE.md).
+  [config authoring guide](./docs/QUESTIONNAIRE_CONFIG_GUIDE.md).
 - **Stateless helpers** — pure `(config, values)` functions: `validateConfig`,
   `validateAnswers` (e.g. server-side re-validation of a submission),
   `resolveVisibility`, `extractAnswers`, `evaluateCondition`.
@@ -135,7 +135,7 @@ See [API.md](./API.md) for complete API documentation.
 For a self-contained, field-by-field reference aimed at whoever _produces_ the
 config JSON (e.g. a separate backend team) — every type, field, validation rule,
 `showIf` operator, and the exact shape of the submitted answers — see the
-[config authoring guide](./QUESTIONNAIRE_CONFIG_GUIDE.md).
+[config authoring guide](./docs/QUESTIONNAIRE_CONFIG_GUIDE.md).
 
 ## License
 
